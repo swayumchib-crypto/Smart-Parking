@@ -1,3 +1,24 @@
+function formatApiError(detail, status) {
+    if (typeof detail === 'string') return detail;
+
+    if (Array.isArray(detail)) {
+        const messages = detail
+            .filter(item => item && typeof item === 'object' && typeof item.msg === 'string')
+            .map(item => {
+                const location = Array.isArray(item.loc)
+                    ? item.loc.filter(part => part !== 'body').join('.')
+                    : '';
+                return location ? `${location}: ${item.msg}` : item.msg;
+            });
+        if (messages.length) return messages.join(' ');
+    } else if (detail && typeof detail === 'object') {
+        if (typeof detail.message === 'string') return detail.message;
+        if (typeof detail.msg === 'string') return detail.msg;
+    }
+
+    return `Request failed (${status}).`;
+}
+
 const UserPortalPage = {
     root: null,
     headerActions: null,
@@ -51,7 +72,7 @@ const UserPortalPage = {
         });
         const body = await response.json();
         if (!response.ok) {
-            throw new Error(body.detail || `Request failed (${response.status}).`);
+            throw new Error(formatApiError(body.detail, response.status));
         }
         return body;
     },
