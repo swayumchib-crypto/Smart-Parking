@@ -132,6 +132,15 @@ const UserPortalPage = {
     },
 
     render() {
+        const previousAuthForm = !this.user
+            ? this.root.querySelector(`form[data-form="${this.authMode}"]`)
+            : null;
+        const previousAuthValues = previousAuthForm
+            ? Object.fromEntries(new FormData(previousAuthForm))
+            : null;
+        const focusedAuthField = previousAuthForm?.contains(document.activeElement)
+            ? document.activeElement.name
+            : null;
         const facility = this.config.facility || {};
         const siteName = this.escape(facility.siteName || 'SmartPark');
         const counts = this.getCounts();
@@ -232,6 +241,18 @@ const UserPortalPage = {
             ${this.user ? this.renderBookings() : ''}
             <p class="public-data-note">${hasSamples ? '<strong>Sample spaces are illustrative only and cannot be reserved.</strong> ' : ''}Bookable availability is based on the latest real sensor reading. A space is not reserved until your booking is confirmed.</p>
         `;
+        if (previousAuthValues && !this.user) {
+            const authForm = this.root.querySelector(`form[data-form="${this.authMode}"]`);
+            if (authForm) {
+                for (const [name, value] of Object.entries(previousAuthValues)) {
+                    const field = authForm.elements.namedItem(name);
+                    if (field) field.value = value;
+                }
+                if (focusedAuthField) {
+                    authForm.elements.namedItem(focusedAuthField)?.focus({ preventScroll: true });
+                }
+            }
+        }
         this.renderPredictionCharts();
     },
 
