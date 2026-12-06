@@ -184,7 +184,11 @@ def validate_settings() -> tuple[int, str]:
 def connect_database() -> Iterator[DatabaseConnection]:
     database_url = os.environ.get("DATABASE_URL", "").strip()
     if database_url:
-        connection = psycopg.connect(database_url, row_factory=dict_row)
+        connection = psycopg.connect(
+            database_url,
+            row_factory=dict_row,
+            prepare_threshold=None,
+        )
         try:
             with connection:
                 yield PostgresConnection(connection)
