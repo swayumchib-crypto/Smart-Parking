@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#171a1c">
+    <title>SmartPark · Find parking</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="public-body">
+    <header class="public-header">
+        <a class="public-brand" href="/" aria-label="SmartPark home">
+            <span class="public-brand-icon" aria-hidden="true">P</span>
+            <span>
+                <strong id="publicSiteName">SmartPark</strong>
+                <small>Parking made simple</small>
+            </span>
+        </a>
+        <div id="publicHeaderActions" class="public-header-actions"></div>
+    </header>
+
+    <main id="userPortalRoot" class="public-main" aria-live="polite">
+        <div class="public-loading">Loading live parking information…</div>
+    </main>
+
+    <footer class="public-footer">
+        <span>SmartPark</span>
+        <span>Availability updates when a sensor reports in.</span>
+    </footer>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+    <script src="js/charts.js"></script>
+    <script src="js/user-portal.js"></script>
+</body>
+</html>
