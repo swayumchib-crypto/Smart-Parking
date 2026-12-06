@@ -111,7 +111,10 @@ def translate_postgres_sql(query: str) -> str:
         r"\bAS\s+([A-Za-z_][A-Za-z0-9_]*)",
         lambda match: (
             f'AS "{match.group(1)}"'
-            if any(character.isupper() for character in match.group(1))
+            if (
+                any(character.isupper() for character in match.group(1))
+                and match.group(1) != match.group(1).upper()
+            )
             else match.group(0)
         ),
         query,
