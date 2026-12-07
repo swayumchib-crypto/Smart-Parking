@@ -4053,6 +4053,7 @@ body {
 .admin-slot-summary > span:not(.admin-status) { color: var(--text-secondary); font-size: 10px; }
 .admin-slot-summary small { color: var(--text-muted); font-size: 9px; }
 .admin-slot-form { grid-template-columns: repeat(3, minmax(90px, 1fr)) auto auto; }
+.admin-slot-form.has-presentation { grid-template-columns: repeat(4, minmax(90px, 1fr)) auto auto; }
 .admin-checkbox-label { display: flex !important; min-height: 40px; align-items: center; gap: 7px !important; white-space: nowrap; }
 .admin-checkbox-label input { width: auto; min-height: auto; accent-color: var(--primary); }
 .admin-chart { min-height: 220px; overflow: hidden; }
@@ -4078,6 +4079,7 @@ body {
     .admin-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .admin-inline-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .admin-slot-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-slot-form.has-presentation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 760px) {

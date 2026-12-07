@@ -42,7 +42,7 @@ To populate the dashboard with 20 illustrative spaces and seven days of sample h
 python seed_demo_data.py
 ```
 
-Sample spaces are visibly labeled and cannot be booked or accept device readings. Their synthetic history is identified separately in analytics and is excluded from sensor-health alerts and occupancy forecast training. The seed command is idempotent and refuses to overwrite an existing real slot.
+Sample spaces are visibly labeled and cannot be booked or accept device readings. In the admin panel under **Slots & zones**, an administrator can manually set a sample space to available or unavailable for a presentation, or return it to its sample simulation. Real sensor spaces remain sensor-controlled. These presentation overrides affect only the current displayed status; they do not change synthetic history, analytics history, or model training. The seed command is idempotent and refuses to overwrite an existing real slot.
 
 ### Optional Google sign-in
 

@@ -255,11 +255,11 @@ const AdminApp = {
                 <div class="admin-slot-summary">
                     <strong>${this.escape(slot.id)}</strong>
                     ${slot.isDemo ? '<span class="admin-sample-badge">Sample · not reservable</span>' : ''}
-                    <span class="admin-status status-${this.escape(slot.status)}">${this.statusLabel(slot.status)}</span>
+                    <span class="admin-status status-${this.escape(slot.status)}">${slot.presentationStatus === 'unavailable' ? 'Unavailable' : this.statusLabel(slot.status)}</span>
                     <span>Floor ${this.escape(slot.floor)} · ${slot.distanceCm == null ? 'No distance report' : `${this.escape(slot.distanceCm)} cm`}</span>
                     <small>${slot.updatedAt ? `Last report ${this.escape(new Date(slot.updatedAt).toLocaleString())}` : 'Never reported'}</small>
                 </div>
-                <form class="admin-slot-form" data-form="slot-update" data-slot-id="${this.escape(slot.id)}">
+                <form class="admin-slot-form ${slot.isDemo ? 'has-presentation' : ''}" data-form="slot-update" data-slot-id="${this.escape(slot.id)}">
                     <label>Zone<input name="zone" value="${this.escape(slot.zone)}" maxlength="60" required></label>
                     <label>Type<select name="category">
                         <option value="standard" ${slot.category === 'standard' ? 'selected' : ''}>Standard</option>
@@ -267,6 +267,13 @@ const AdminApp = {
                         <option value="accessible" ${slot.category === 'accessible' ? 'selected' : ''}>Accessible</option>
                     </select></label>
                     <label>Threshold cm<input name="thresholdCm" type="number" min="2" max="400" step="0.5" value="${this.escape(slot.thresholdCm)}" required></label>
+                    ${slot.isDemo ? `
+                        <label>Presentation availability<select name="presentationStatus">
+                            <option value="auto" ${slot.presentationStatus ? '' : 'selected'}>Use sample simulation</option>
+                            <option value="available" ${slot.presentationStatus === 'available' ? 'selected' : ''}>Available</option>
+                            <option value="unavailable" ${slot.presentationStatus === 'unavailable' ? 'selected' : ''}>Unavailable</option>
+                        </select></label>
+                    ` : ''}
                     <label class="admin-checkbox-label"><input name="active" type="checkbox" ${slot.active ? 'checked' : ''}> Active</label>
                     <button type="submit" class="public-button public-button-quiet">Save</button>
                 </form>

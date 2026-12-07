@@ -254,6 +254,45 @@ class PortalApiTests(unittest.TestCase):
             )
         self.assertEqual(sample_booking.exception.status_code, 409)
 
+    def test_admin_can_set_presentation_status_for_sample_slots_only(self) -> None:
+        seed_demo_data("A01")
+        admin_request = self.request(self.admin_token())
+        sample_id = SAMPLE_SPACES[0][0]
+        initial_status = next(
+            slot["status"]
+            for slot in server.slot_rows(active_only=False)
+            if slot["id"] == sample_id
+        )
+
+        def update_presentation_status(slot_id: str, status: str):
+            return server.update_slot(
+                slot_id,
+                server.SlotConfigurationPayload(
+                    zone="North",
+                    category="accessible",
+                    thresholdCm=80,
+                    active=True,
+                    presentationStatus=status,
+                ),
+                admin_request,
+            )
+
+        unavailable = update_presentation_status(sample_id, "unavailable")
+        self.assertEqual(unavailable["presentationStatus"], "unavailable")
+        self.assertEqual(unavailable["status"], "occupied")
+
+        available = update_presentation_status(sample_id, "available")
+        self.assertEqual(available["presentationStatus"], "available")
+        self.assertEqual(available["status"], "available")
+
+        reset = update_presentation_status(sample_id, "auto")
+        self.assertIsNone(reset["presentationStatus"])
+        self.assertEqual(reset["status"], initial_status)
+
+        with self.assertRaises(HTTPException) as real_slot:
+            update_presentation_status("A01", "available")
+        self.assertEqual(real_slot.exception.status_code, 409)
+
     def test_legacy_sensor_database_migrates_as_real_data(self) -> None:
         legacy_path = Path(self.temporary_directory.name) / "legacy.db"
         legacy_connection = sqlite3.connect(legacy_path)
@@ -293,8 +332,12 @@ class PortalApiTests(unittest.TestCase):
                 demo_flag = connection.execute(
                     "SELECT is_demo FROM slot_configs WHERE slot_id = 'A01'"
                 ).fetchone()["is_demo"]
+                presentation_status = connection.execute(
+                    "SELECT presentation_status FROM slot_configs WHERE slot_id = 'A01'"
+                ).fetchone()["presentation_status"]
             self.assertEqual(reading_source, "real")
             self.assertEqual(demo_flag, 0)
+            self.assertIsNone(presentation_status)
         finally:
             server.DATABASE_PATH = current_path
 

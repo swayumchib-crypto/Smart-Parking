@@ -16,7 +16,7 @@ import urllib.request
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Annotated, Any, Iterator, Protocol, Sequence
+from typing import Annotated, Any, Iterator, Literal, Protocol, Sequence
 
 import psycopg
 import uvicorn
@@ -250,6 +250,8 @@ def initialize_database() -> None:
                     CHECK (threshold_cm >= 2 AND threshold_cm <= 400),
                 active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
                 is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+                presentation_status TEXT
+                    CHECK (presentation_status IN ('available', 'unavailable')),
                 created_at TEXT NOT NULL
             );
 
@@ -327,6 +329,11 @@ def initialize_database() -> None:
             connection.execute(
                 "ALTER TABLE slot_configs ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0 "
                 "CHECK (is_demo IN (0, 1))"
+            )
+        if "presentation_status" not in slot_config_columns:
+            connection.execute(
+                "ALTER TABLE slot_configs ADD COLUMN presentation_status TEXT "
+                "CHECK (presentation_status IN ('available', 'unavailable'))"
             )
         connection.execute(
             "CREATE INDEX IF NOT EXISTS readings_source_recorded_at "
@@ -653,6 +660,7 @@ class SlotConfigurationPayload(BaseModel):
     category: str = Field(pattern=r"^(standard|ev|accessible)$")
     thresholdCm: float = Field(ge=2, le=400)
     active: StrictBool = True
+    presentationStatus: Literal["auto", "available", "unavailable"] = "auto"
 
     @field_validator("zone")
     @classmethod
@@ -703,6 +711,7 @@ def slot_rows(active_only: bool = True) -> list[dict]:
                 config.threshold_cm AS thresholdCm,
                 config.active,
                 config.is_demo AS isDemo,
+                config.presentation_status AS presentationStatus,
                 slots.status AS sensorStatus,
                 slots.distance_cm AS distanceCm,
                 slots.updated_at AS updatedAt,
@@ -732,7 +741,11 @@ def slot_rows(active_only: bool = True) -> list[dict]:
                 fresh = False
 
         item["isDemo"] = bool(item["isDemo"])
-        if item["isDemo"] and item["sensorStatus"] in {"available", "occupied"}:
+        if item["isDemo"] and item["presentationStatus"] == "available":
+            item["status"] = "available"
+        elif item["isDemo"] and item["presentationStatus"] == "unavailable":
+            item["status"] = "occupied"
+        elif item["isDemo"] and item["sensorStatus"] in {"available", "occupied"}:
             item["status"] = item["sensorStatus"]
         elif item["sensorStatus"] == "occupied" and fresh:
             item["status"] = "occupied"
@@ -1369,13 +1382,31 @@ def update_slot(slot_id: str, payload: SlotConfigurationPayload, request: Reques
     if not re.fullmatch(r"[ABC]\d{2}", slot_id):
         raise HTTPException(status_code=422, detail="Invalid slot ID.")
     with connect_database() as connection:
+        config = connection.execute(
+            "SELECT is_demo FROM slot_configs WHERE slot_id = ?", (slot_id,)
+        ).fetchone()
+        if not config:
+            raise HTTPException(status_code=404, detail="Slot configuration not found.")
+        if not config["is_demo"] and payload.presentationStatus != "auto":
+            raise HTTPException(
+                status_code=409,
+                detail="Manual presentation availability is only available for sample spaces.",
+            )
         result = connection.execute(
             """
             UPDATE slot_configs
-            SET zone = ?, category = ?, threshold_cm = ?, active = ?
+            SET zone = ?, category = ?, threshold_cm = ?, active = ?,
+                presentation_status = ?
             WHERE slot_id = ?
             """,
-            (payload.zone, payload.category, payload.thresholdCm, int(payload.active), slot_id),
+            (
+                payload.zone,
+                payload.category,
+                payload.thresholdCm,
+                int(payload.active),
+                None if payload.presentationStatus == "auto" else payload.presentationStatus,
+                slot_id,
+            ),
         )
     if result.rowcount == 0:
         raise HTTPException(status_code=404, detail="Slot configuration not found.")
